@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: quickbite-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "#yuvika07"
+      POSTGRES_DB: quickbite12
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: quickbite-redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: quickbite-backend
+    restart: always
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "5000:5000"
+      - "5555:5555"
+    command: >
+      sh -c "wait-port postgres:5432 &&
+             npx prisma generate &&
+             npx prisma migrate deploy &&
+             node prisma/seed.js || true   &&
+             npm start "
+
+volumes:
+  postgres-data:
